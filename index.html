@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StreakPulse Studio — Habit & Focus Streak Tracker</title>
+<style>
+  :root{
+    --bg:#070b14; --surface:#0f172a; --border:rgba(255,255,255,0.1);
+    --text:#e2e8f0; --muted:#94a3b8; --faint:#64748b;
+    --emerald:#10b981; --cyan:#38bdf8; --amber:#f59e0b; --violet:#a78bfa;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);
+    background-image:radial-gradient(rgba(255,255,255,0.045) 1px, transparent 1px);
+    background-size:26px 26px;
+    color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    min-height:100vh; padding:24px 16px 60px; line-height:1.5;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+  .mono{font-variant-numeric:tabular-nums;font-family:"Cascadia Mono",Consolas,monospace}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .logo{width:44px;height:44px;flex:none;border-radius:12px;background:linear-gradient(135deg,#10b981,#38bdf8);
+    display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(16,185,129,.25)}
+  h1{font-size:clamp(1.4rem,3.5vw,1.9rem);letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:.95rem}
+  .topbar{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
+  .btn{
+    border:1px solid var(--border);background:var(--surface);color:var(--text);
+    padding:10px 16px;border-radius:12px;cursor:pointer;font-size:.9rem;font-weight:600;
+    display:inline-flex;align-items:center;gap:8px;min-height:44px;transition:.18s;
+  }
+  .btn:hover{border-color:rgba(255,255,255,.28);transform:translateY(-1px)}
+  .btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .btn.danger{color:#fca5a5}
+  .btn.ghost{background:transparent}
+
+  /* ---------- summary strip ---------- */
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:22px 0}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+  .sum-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .sum-value{font-size:1.9rem;font-weight:700;margin-top:6px}
+  .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:12px;overflow:hidden}
+  .bar > div{height:100%;border-radius:99px;background:var(--emerald);width:0;transition:width .4s ease}
+  .c-cyan .sum-value{color:var(--cyan)} .c-amber .sum-value{color:var(--amber)}
+  .c-emerald .sum-value{color:var(--emerald)}
+
+  /* ---------- add bar ---------- */
+  .addbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+  .addbar input[type=text]{
+    flex:2 1 220px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text);
+    padding:12px 14px;border-radius:12px;font-size:1rem;min-height:44px;
+  }
+  .addbar input:focus-visible{outline:2px solid var(--violet);outline-offset:1px}
+  select{
+    flex:1 1 160px;background:var(--surface);border:1px solid var(--border);color:var(--text);
+    padding:12px 14px;border-radius:12px;font-size:.95rem;min-height:44px;cursor:pointer;
+  }
+  .btn.violet{color:var(--violet);border-color:rgba(167,139,250,.4)}
+
+  /* ---------- main grid ---------- */
+  .grid{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+  /* ---------- habit list ---------- */
+  .section-title{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:4px 0 12px}
+  .habit{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+  .habit-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .habit-name{font-weight:600;font-size:1.02rem;flex:1 1 140px}
+  .tag{font-size:.72rem;padding:4px 10px;border-radius:99px;border:1px solid var(--border);white-space:nowrap}
+  .t-study{color:var(--cyan);border-color:rgba(56,189,248,.4)}
+  .t-health{color:var(--emerald);border-color:rgba(16,185,129,.4)}
+  .t-mind{color:var(--amber);border-color:rgba(245,158,11,.4)}
+  .t-personal{color:var(--violet);border-color:rgba(167,139,250,.4)}
+  .done-btn{
+    border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);
+    padding:10px 18px;border-radius:12px;cursor:pointer;font-weight:700;font-size:.9rem;min-height:44px;transition:.2s;
+  }
+  .done-btn:hover{transform:translateY(-1px)}
+  .done-btn.on{background:var(--emerald);border-color:var(--emerald);color:#04150c}
+  .del{background:transparent;border:1px solid var(--border);color:var(--faint);width:40px;height:40px;
+    border-radius:10px;cursor:pointer;font-size:1rem;transition:.2s}
+  .del:hover{color:#fca5a5;border-color:rgba(252,165,165,.5)}
+  .days{display:flex;gap:8px;flex-wrap:wrap}
+  .day{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;background:none;border:none;padding:4px}
+  .day span{font-size:.68rem;color:var(--faint);text-transform:uppercase}
+  .dot{width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.05);transition:.2s}
+  .day.on .dot{background:var(--emerald);border-color:var(--emerald);box-shadow:0 0 10px rgba(16,185,129,.5)}
+  .day.today span{color:var(--cyan);font-weight:700}
+  .day:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:8px}
+  .streakline{font-size:.8rem;color:var(--muted)}
+  .streakline b{color:var(--amber)}
+  .confirm{font-size:.8rem;color:var(--emerald);min-height:1em;transition:opacity .3s}
+
+  /* ---------- timer ---------- */
+  .timer-card{text-align:center;position:sticky;top:20px}
+  .presets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+  .preset{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted);
+    padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:600;font-size:.85rem;min-height:44px;min-width:52px}
+  .preset.active{color:var(--cyan);border-color:var(--cyan);background:rgba(56,189,248,.1)}
+  .clock{font-size:clamp(3rem,9vw,4.2rem);font-weight:700;color:var(--cyan);letter-spacing:.02em}
+  .ring{margin:6px auto 14px;display:block}
+  .tctrl{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
+  .btn.start{background:var(--cyan);border-color:var(--cyan);color:#04121c}
+  .banner{margin-top:12px;padding:12px;border-radius:12px;font-size:.9rem;font-weight:600;
+    background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.4);color:var(--emerald);display:none}
+  .banner.show{display:block;animation:pop .3s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+  .tstats{display:flex;justify-content:center;gap:22px;margin-top:14px;font-size:.8rem;color:var(--muted)}
+  .tstats b{display:block;font-size:1.2rem;color:var(--text)}
+
+  /* ---------- toast ---------- */
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:var(--surface);border:1px solid var(--border);color:var(--text);padding:12px 20px;
+    border-radius:12px;font-size:.9rem;opacity:0;pointer-events:none;transition:.3s;z-index:50;max-width:90vw}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .empty{color:var(--faint);text-align:center;padding:30px 10px;border:1px dashed var(--border);border-radius:var(--radius)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#04121c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+    <div>
+      <h1>StreakPulse Studio</h1>
+      <p class="sub">Build daily momentum with simple habits and focused sprints.</p>
+    </div>
+    <div class="topbar">
+      <button class="btn danger" onclick="resetToday()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/></svg>
+        Reset Today
+      </button>
+      <button class="btn ghost" onclick="restoreSample()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 21h16"/></svg>
+        Restore Sample Data
+      </button>
+    </div>
+  </header>
+
+  <!-- Summary strip -->
+  <section class="summary" aria-label="Today's summary">
+    <div class="card c-emerald">
+      <div class="sum-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Today's Completion
+      </div>
+      <div class="sum-value mono" id="sumDone">0 / 0 Done</div>
+      <div class="bar"><div id="sumBar"></div></div>
+    </div>
+    <div class="card c-amber">
+      <div class="sum-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg>
+        Active Streak
+      </div>
+      <div class="sum-value mono" id="sumStreak">0 Days</div>
+      <div class="streakline" style="margin-top:10px">Days in a row with at least one habit done</div>
+    </div>
+    <div class="card c-cyan">
+      <div class="sum-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        Focus Minutes Today
+      </div>
+      <div class="sum-value mono" id="sumFocus">0 min</div>
+      <div class="streakline" style="margin-top:10px"><b id="sumSprints" style="color:var(--cyan)">0</b> sprints completed today</div>
+    </div>
+  </section>
+
+  <!-- Add habit bar -->
+  <section class="addbar" aria-label="Add a new habit">
+    <input type="text" id="habitName" placeholder="New habit name (e.g. Morning stretch)" maxlength="60"
+      onkeydown="if(event.key==='Enter')addHabit()" aria-label="Habit name" />
+    <select id="habitCat" aria-label="Category" onchange="void 0">
+      <option value="study">Study &amp; Code</option>
+      <option value="health">Health &amp; Fitness</option>
+      <option value="mind">Mindset &amp; Calm</option>
+      <option value="personal">Personal</option>
+    </select>
+    <button class="btn violet" onclick="addHabit()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Add Habit
+    </button>
+  </section>
+
+  <div class="grid">
+    <!-- Habit list -->
+    <section aria-label="Daily habits">
+      <div class="section-title">Daily Habits — click dots to edit past days</div>
+      <div id="habitList"></div>
+    </section>
+
+    <!-- Focus timer -->
+    <section class="card timer-card" aria-label="Focus sprint timer">
+      <div class="section-title" style="margin-bottom:14px">Focus Sprint Timer</div>
+      <div class="presets">
+        <button class="preset" id="p15" onclick="setPreset(15)">15m</button>
+        <button class="preset active" id="p25" onclick="setPreset(25)">25m</button>
+        <button class="preset" id="p45" onclick="setPreset(45)">45m</button>
+        <button class="preset" id="p1" onclick="setPreset(1)">1m Test</button>
+      </div>
+      <svg class="ring" width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+        <circle cx="75" cy="75" r="66" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8"/>
+        <circle id="ringFg" cx="75" cy="75" r="66" fill="none" stroke="#38bdf8" stroke-width="8"
+          stroke-linecap="round" stroke-dasharray="414.7" stroke-dashoffset="0"
+          transform="rotate(-90 75 75)" style="transition:stroke-dashoffset .5s linear"/>
+      </svg>
+      <div class="clock mono" id="clock" role="timer" aria-live="off">25:00</div>
+      <div class="tctrl">
+        <button class="btn start" id="startBtn" onclick="startTimer()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20"/></svg>
+          Start
+        </button>
+        <button class="btn" onclick="pauseTimer()">Pause</button>
+        <button class="btn" onclick="resetTimer()">Reset</button>
+      </div>
+      <button class="btn ghost" style="width:100%;justify-content:center" onclick="logSessionNow()">Log Session Now</button>
+      <div class="banner" id="banner">🎉 Sprint complete! Great focus — logged.</div>
+      <div class="tstats">
+        <div><b class="mono" id="statSprints">0</b>sprints today</div>
+        <div><b class="mono" id="statMinutes">0</b>minutes today</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============ safe storage (localStorage with in-memory fallback) ============ */
+var memoryStore = {};
+function saveState(){
+  try { localStorage.setItem("streakpulse", JSON.stringify(state)); }
+  catch(e){ memoryStore.snapshot = JSON.stringify(state); } // fallback: keep in memory
+}
+function loadState(){
+  var raw = null;
+  try { raw = localStorage.getItem("streakpulse"); }
+  catch(e){ raw = memoryStore.snapshot || null; }
+  try { return raw ? JSON.parse(raw) : null; } catch(e){ return null; }
+}
+
+/* ============ helpers ============ */
+function todayKey(d){ d = d || new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function shiftDay(offset){
+  var d = new Date(); d.setDate(d.getDate()+offset); return d;
+}
+var DAY_LABELS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+/* ============ state ============ */
+var SAMPLE_HABITS = [
+  { id:"h1", name:"30m Coding / Study Sprint", cat:"study" },
+  { id:"h2", name:"Drink 6 Glasses of Water",  cat:"health" },
+  { id:"h3", name:"15m Reading / Notes",       cat:"mind" },
+  { id:"h4", name:"No Late-Night Scrolling",   cat:"personal" }
+];
+var CAT_LABEL = { study:"Study & Code", health:"Health & Fitness", mind:"Mindset & Calm", personal:"Personal" };
+var CAT_CLASS = { study:"t-study", health:"t-health", mind:"t-mind", personal:"t-personal" };
+
+var state = loadState();
+if(!state){
+  state = { habits:[], focusMinutes:0, sprints:0, lastDay:null, streak:0 };
+  SAMPLE_HABITS.forEach(function(h){
+    var days = {};
+    // seed a lively sample: yesterday + today done for first two habits
+    days[todayKey(shiftDay(-1))] = (h.id === "h1" || h.id === "h2");
+    days[todayKey()] = (h.id === "h1" || h.id === "h3");
+    state.habits.push({ id:h.id, name:h.name, cat:h.cat, days:days });
+  });
+  state.focusMinutes = 50; state.sprints = 2; state.lastDay = todayKey(shiftDay(-1)); state.streak = 5;
+  saveState();
+}
+
+/* ============ toast ============ */
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+}
+
+/* ============ rendering ============ */
+function render(){
+  renderSummary();
+  renderHabits();
+  renderTimerStats();
+}
+function isDone(h, key){ return !!(h.days && h.days[key]); }
+
+function renderSummary(){
+  var key = todayKey();
+  var done = 0;
+  state.habits.forEach(function(h){ if(isDone(h,key)) done++; });
+  var total = state.habits.length;
+  document.getElementById("sumDone").textContent = done + " / " + total + " Done";
+  document.getElementById("sumBar").style.width = total ? (done/total*100) + "%" : "0%";
+  document.getElementById("sumStreak").textContent = state.streak + " Days";
+  document.getElementById("sumFocus").textContent = state.focusMinutes + " min";
+  document.getElementById("sumSprints").textContent = state.sprints;
+}
+
+function renderHabits(){
+  var list = document.getElementById("habitList");
+  list.innerHTML = "";
+  if(!state.habits.length){
+    list.innerHTML = '<div class="empty">No habits yet — add one above to start your streak.</div>';
+    return;
+  }
+  var today = new Date();
+  var todayIdx = today.getDay();
+  // build 7-day strip: last 6 days + today (Mon..Sun style strip of recent week)
+  var strip = [];
+  for(var i=6;i>=0;i--){
+    var d = shiftDay(-i);
+    strip.push({ key:todayKey(d), label:DAY_LABELS[d.getDay()], isToday:i===0 });
+  }
+  state.habits.forEach(function(h){
+    var card = document.createElement("div");
+    card.className = "card habit";
+    var doneToday = isDone(h, todayKey());
+
+    var top = document.createElement("div");
+    top.className = "habit-top";
+    top.innerHTML =
+      '<div class="habit-name"></div>' +
+      '<span class="tag ' + CAT_CLASS[h.cat] + '"></span>';
+    top.querySelector(".habit-name").textContent = h.name;
+    top.querySelector(".tag").textContent = CAT_LABEL[h.cat] || "Personal";
+
+    var doneBtn = document.createElement("button");
+    doneBtn.className = "done-btn" + (doneToday ? " on" : "");
+    doneBtn.setAttribute("onclick","toggleToday('" + h.id + "')");
+    doneBtn.textContent = doneToday ? "Completed ✓" : "Mark Done";
+
+    var del = document.createElement("button");
+    del.className = "del";
+    del.setAttribute("aria-label","Delete habit " + h.name);
+    del.setAttribute("onclick","deleteHabit('" + h.id + "')");
+    del.textContent = "✕";
+
+    top.appendChild(doneBtn);
+    top.appendChild(del);
+
+    var daysRow = document.createElement("div");
+    daysRow.className = "days";
+    strip.forEach(function(s){
+      var b = document.createElement("button");
+      b.className = "day" + (isDone(h,s.key) ? " on" : "") + (s.isToday ? " today" : "");
+      b.setAttribute("onclick","toggleDay('" + h.id + "','" + s.key + "')");
+      b.setAttribute("aria-label", h.name + " — toggle " + s.label);
+      b.innerHTML = '<span></span><div class="dot"></div>';
+      b.querySelector("span").textContent = s.label;
+      daysRow.appendChild(b);
+    });
+
+    var meta = document.createElement("div");
+    meta.className = "streakline";
+    meta.innerHTML = "Habit streak: <b></b>";
+    meta.querySelector("b").textContent = habitStreak(h) + " days";
+
+    var confirm = document.createElement("div");
+    confirm.className = "confirm";
+    confirm.id = "cfm-" + h.id;
+
+    card.appendChild(top);
+    card.appendChild(daysRow);
+    card.appendChild(meta);
+    card.appendChild(confirm);
+    list.appendChild(card);
+  });
+}
+
+function habitStreak(h){
+  var n = 0;
+  for(var i=0;i<365;i++){
+    if(isDone(h, todayKey(shiftDay(-i)))) n++;
+    else if(i>0) break;
+  }
+  return n;
+}
+
+/* streak = consecutive days (ending today or yesterday) with >=1 habit done */
+function computeStreak(){
+  var start = 0;
+  if(!dayHasAny(todayKey())) start = 1; // today may still be in progress
+  var n = 0;
+  for(var i=start;i<365;i++){
+    if(dayHasAny(todayKey(shiftDay(-i)))) n++;
+    else break;
+  }
+  state.streak = n;
+}
+function dayHasAny(key){
+  return state.habits.some(function(h){ return isDone(h,key); });
+}
+
+/* ============ habit actions ============ */
+function toggleToday(id){
+  toggleDay(id, todayKey());
+  var h = findHabit(id);
+  if(h && isDone(h, todayKey())){
+    var c = document.getElementById("cfm-" + id);
+    if(c){ c.textContent = "Nice! Logged for today ✓"; setTimeout(function(){ c.textContent=""; }, 2500); }
+  }
+}
+function toggleDay(id, key){
+  var h = findHabit(id);
+  if(!h) return;
+  h.days = h.days || {};
+  if(h.days[key]) delete h.days[key];
+  else h.days[key] = true;
+  computeStreak();
+  saveState();
+  render();
+}
+function findHabit(id){
+  for(var i=0;i<state.habits.length;i++) if(state.habits[i].id===id) return state.habits[i];
+  return null;
+}
+function addHabit(){
+  var input = document.getElementById("habitName");
+  var cat = document.getElementById("habitCat").value;
+  var name = input.value.trim();
+  if(!name){ toast("Please type a habit name first."); input.focus(); return; }
+  state.habits.push({ id:"h" + Date.now(), name:name, cat:cat, days:{} });
+  input.value = "";
+  computeStreak(); saveState(); render();
+  toast("Habit added: " + name);
+}
+function deleteHabit(id){
+  var h = findHabit(id);
+  if(!h) return;
+  if(!window.confirm("Delete habit \"" + h.name + "\"? Its history will be removed.")) return;
+  state.habits = state.habits.filter(function(x){ return x.id !== id; });
+  computeStreak(); saveState(); render();
+  toast("Habit deleted.");
+}
+function resetToday(){
+  if(!window.confirm("Reset today's progress? This unchecks all habits for today and clears today's focus minutes.")) return;
+  var key = todayKey();
+  state.habits.forEach(function(h){ if(h.days) delete h.days[key]; });
+  state.focusMinutes = 0; state.sprints = 0;
+  computeStreak(); saveState(); render();
+  toast("Today has been reset.");
+}
+function restoreSample(){
+  if(!window.confirm("Restore sample data? This replaces your current habits.")) return;
+  try{ localStorage.removeItem("streakpulse"); }catch(e){}
+  memoryStore.snapshot = null;
+  location.reload();
+}
+
+/* ============ focus timer ============ */
+var presetMin = 25;
+var remaining = 25*60;
+var timerId = null;
+var RING_LEN = 414.7;
+
+function setPreset(min){
+  presetMin = min;
+  ["p15","p25","p45","p1"].forEach(function(id){ document.getElementById(id).classList.remove("active"); });
+  document.getElementById(min===15?"p15":min===25?"p25":min===45?"p45":"p1").classList.add("active");
+  pauseTimer();
+  remaining = min*60;
+  drawClock();
+}
+function drawClock(){
+  var m = Math.floor(remaining/60), s = remaining%60;
+  document.getElementById("clock").textContent =
+    String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+  var frac = (presetMin*60 - remaining) / (presetMin*60);
+  document.getElementById("ringFg").style.strokeDashoffset = String(RING_LEN * (1-frac));
+}
+function startTimer(){
+  if(timerId) return;
+  if(remaining <= 0) remaining = presetMin*60;
+  document.getElementById("banner").classList.remove("show");
+  timerId = setInterval(tick, 1000);
+  document.getElementById("startBtn").textContent = "Running…";
+}
+function pauseTimer(){
+  if(timerId){ clearInterval(timerId); timerId = null; }
+  document.getElementById("startBtn").innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20"/></svg> Start';
+}
+function tick(){
+  remaining--;
+  if(remaining <= 0){
+    remaining = 0;
+    drawClock();
+    pauseTimer();
+    completeSession();
+    return;
+  }
+  drawClock();
+}
+function completeSession(){
+  state.focusMinutes += presetMin;
+  state.sprints += 1;
+  saveState(); render();
+  var b = document.getElementById("banner");
+  b.textContent = "🎉 Sprint complete! " + presetMin + " focus minutes logged.";
+  b.classList.add("show");
+  toast("Sprint complete — " + presetMin + " min added.");
+  setTimeout(function(){ b.classList.remove("show"); }, 5000);
+}
+function logSessionNow(){
+  pauseTimer();
+  state.focusMinutes += presetMin;
+  state.sprints += 1;
+  remaining = presetMin*60;
+  saveState(); render(); drawClock();
+  toast("Logged " + presetMin + " focus minutes.");
+}
+function resetTimer(){
+  pauseTimer();
+  remaining = presetMin*60;
+  document.getElementById("banner").classList.remove("show");
+  drawClock();
+}
+function renderTimerStats(){
+  document.getElementById("statSprints").textContent = state.sprints;
+  document.getElementById("statMinutes").textContent = state.focusMinutes;
+}
+
+/* ============ boot ============ */
+computeStreak();
+render();
+drawClock();
+</script>
+</body>
+</html>

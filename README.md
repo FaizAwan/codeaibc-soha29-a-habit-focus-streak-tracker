@@ -1,2 +1,5 @@
-# codeaibc-soha29-a-habit-focus-streak-tracker
-A Habit &amp; Focus Streak Tracker by Soha Zehra
+# A Habit & Focus Streak Tracker
+
+Built by **Soha Zehra** with CodeAIBC Studio.
+
+Live website: https://codeaibc.commandercity.org/soha29/a-habit-focus-streak-tracker/
